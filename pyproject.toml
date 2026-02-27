@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=65.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quant-backtester"
+version = "0.1.0"
+description = "Production-grade quant backtesting framework for stocks and ETFs"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    {name = "Research Engineering", email = "research@example.com"}
+]
+license = {text = "MIT"}
+
+dependencies = [
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "pyyaml>=6.0",
+    "yfinance>=0.2.0",
+    "scikit-learn>=1.3.0",
+    "scipy>=1.11.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "mypy>=1.5.0",
+    "ruff>=0.1.0",
+]
+optimization = [
+    "cvxpy>=1.3.0",
+]
+reporting = [
+    "plotly>=5.14.0",
+    "jinja2>=3.1.0",
+]
+
+[project.scripts]
+qb = "qb.cli:main"
+
+[tool.setuptools]
+packages = ["qb"]
+
+[tool.setuptools.package-data]
+qb = ["py.typed"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "--cov=qb --cov-report=term-missing --cov-fail-under=85"

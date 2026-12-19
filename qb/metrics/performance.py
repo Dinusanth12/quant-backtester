@@ -84,7 +84,8 @@ class PerformanceMetrics:
         
         start_nav = self.equity_curve['nav'].iloc[0]
         end_nav = self.equity_curve['nav'].iloc[-1]
-        n_years = len(self.equity_curve) / self.periods_per_year
+        # N bars span N - 1 return periods.
+        n_years = (len(self.equity_curve) - 1) / self.periods_per_year
         
         if n_years <= 0 or start_nav <= 0:
             return 0.0
@@ -131,20 +132,18 @@ class PerformanceMetrics:
             return 0.0
         
         daily_returns = self.equity_curve['returns'].dropna()
-        
-        # Downside volatility: volatility of negative returns only
-        downside_returns = daily_returns[daily_returns < 0]
-        
-        if len(downside_returns) == 0:
-            # No drawdowns; return high score
-            return 10.0
-        
-        downside_vol = downside_returns.std() * np.sqrt(self.periods_per_year)
-        
-        if downside_vol == 0:
+        if len(daily_returns) == 0:
             return 0.0
-        
+
+        # Downside deviation: root mean square of the shortfall below zero, taken over every
+        # period (gains count as zero). The std of only the losing days overstates risk on
+        # few losses, and a fixed 10.0 for "no losses" was a made-up number.
+        shortfall = np.minimum(daily_returns.to_numpy(), 0.0)
+        downside_vol = np.sqrt(np.mean(shortfall ** 2)) * np.sqrt(self.periods_per_year)
         excess_return = self.cagr() - self.risk_free_rate
+
+        if downside_vol == 0:
+            return float('inf') if excess_return > 0 else 0.0
         return excess_return / downside_vol
     
     def max_drawdown(self) -> float:

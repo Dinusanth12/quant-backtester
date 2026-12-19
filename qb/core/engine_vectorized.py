@@ -80,6 +80,7 @@ class VectorizedEngine:
         self.equity_timeline: List[Tuple[pd.Timestamp, float]] = []
         self.positions_timeline: List[Dict] = []
         self.nav_timeline: List[float] = []
+        self.last_prices: Dict[str, float] = {}
     
     def run(
         self,
@@ -183,6 +184,16 @@ class VectorizedEngine:
                 close_price,
                 daily_volume=volume,
             )
+
+            # Orders are sized on the signal bar. The fill bar's price plus slippage and
+            # commission can push the cost past available cash, and fill_order then rejected
+            # the whole order, so full-weight strategies never traded. Buy what the cash covers.
+            if order.side == 'BUY':
+                cost = (result.order.fill_price * result.order.quantity
+                        + result.commission + result.slippage_cost)
+                if cost > self.portfolio.cash > 0:
+                    order.quantity *= (self.portfolio.cash / cost) * 0.999
+                    result = self.executor.execute(order, close_price, daily_volume=volume)
             
             # Update portfolio
             self.portfolio.fill_order(
@@ -269,6 +280,7 @@ class VectorizedEngine:
             current_date: Current date.
             current_prices: Current prices {ticker -> price}.
         """
+        self.last_prices.update(current_prices)
         snapshot = self.portfolio.get_snapshot(current_date, current_prices)
         self.equity_timeline.append((current_date, snapshot.total_value))
         self.nav_timeline.append(snapshot.total_value)
@@ -316,12 +328,15 @@ class VectorizedEngine:
         # Trades
         trades_df = self.portfolio.to_dataframe()
         
-        # Calculate metrics (basic)
+        # Calculate metrics (basic). NAV comes from the marked-to-market equity curve;
+        # portfolio.total_value values open positions at cost and misses unrealized PnL.
+        initial = self.config.portfolio.initial_capital
+        final_nav = self.nav_timeline[-1] if self.nav_timeline else self.portfolio.total_value
         metrics = {
             'total_trades': len(self.portfolio.trades),
             'realized_pnl': self.portfolio.get_realized_pnl(),
-            'final_nav': self.portfolio.total_value,
-            'total_return': (self.portfolio.total_value - self.config.portfolio.initial_capital) / self.config.portfolio.initial_capital,
+            'final_nav': final_nav,
+            'total_return': (final_nav - initial) / initial,
         }
         
         # Add performance metrics from equity curve
@@ -345,13 +360,12 @@ class VectorizedEngine:
                 'avg_holding_days': 0.0,
             })
         
-        # Unrealized PnL (sum of open positions marked at last price)
+        # Unrealized PnL: open positions marked at the last close seen for each ticker.
         unrealized_pnl = 0.0
-        if self.portfolio.positions:
-            for ticker, pos in self.portfolio.positions.items():
-                if pos.shares > 0:
-                    # Use average cost as proxy for market value (simplification)
-                    unrealized_pnl += pos.shares * pos.average_cost - pos.cost_basis
+        for ticker, pos in self.portfolio.positions.items():
+            if pos.shares > 0:
+                last = self.last_prices.get(ticker, pos.average_cost)
+                unrealized_pnl += pos.shares * (last - pos.average_cost)
         metrics['unrealized_pnl'] = unrealized_pnl
         
         return BacktestResult(

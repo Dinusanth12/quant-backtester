@@ -1,5 +1,7 @@
 # Quant Backtester:  Backtesting Framework
 
+[![ci](https://github.com/Dinusanth12/quant-backtester/actions/workflows/ci.yml/badge.svg)](https://github.com/Dinusanth12/quant-backtester/actions/workflows/ci.yml)
+
 A **production-ready** backtesting framework for equities and ETFs with both **GUI and CLI interfaces**. Built for quant researchers and traders who need fast, accurate, reproducible backtests with professional trading strategies.
 
 ## ✨ Key Features

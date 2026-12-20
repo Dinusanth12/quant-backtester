@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/Dinusanth12/quant-backtester/actions/workflows/ci.yml/badge.svg)](https://github.com/Dinusanth12/quant-backtester/actions/workflows/ci.yml)
 
-A **production-ready** backtesting framework for equities and ETFs with both **GUI and CLI interfaces**. Built for quant researchers and traders who need fast, accurate, reproducible backtests with professional trading strategies.
+A backtesting framework for stocks and ETFs with a desktop app (tkinter) and a command line. It steps through the data one day at a time: a signal on one day's close becomes an order that fills at the next day's close, with slippage and commission charged on every fill, so a strategy never trades on a price it could not have seen.
 
 ## ✨ Key Features
 
@@ -12,21 +12,20 @@ A **production-ready** backtesting framework for equities and ETFs with both **G
 - **Live Results Display**: Equity curves, trade logs, and comprehensive metrics in one view
 - **Error Handling**: Detailed diagnostics for data issues (especially yfinance integration)
 
-### Professional Strategies
+### Strategies
 - **Mean Reversion (Bollinger Bands)**: Trade oversold/overbought conditions
 - **Momentum Volatility**: Risk-filtered momentum with volatility-based position sizing
-- **Multi-Factor**: Combined momentum, RSI, and trend signals for robust trading
+- **Multi-Factor**: Combined momentum, RSI, and trend signals
 
 ### Backtesting Engine
-- **Vectorized Execution**: 1M+ bars/sec on standard laptops (NumPy-optimized)
-- **Accurate Order Simulation**: Position tracking, unrealized PnL, realistic fills
+- **Day-by-day engine**: about 2,300 daily bars a second on a laptop (measured December 2026: ten years of daily bars for three tickers in about 3 seconds). Plenty for daily-bar research; not built for intraday or tick data.
+- **Order simulation**: position tracking, unrealized P&L, next-day fills with slippage and commission
 - **Comprehensive Metrics**: CAGR, Volatility, Sharpe, Sortino, Calmar, Max Drawdown, Win Rate, Profit Factor
 - **Multiple Asset Classes**: Equities, ETFs (including Canadian tickers with .TO suffix)
 
 ### Developer-Friendly
 - **Clean Architecture**: Strict separation of data, strategy, execution, portfolio, and metrics
-- **Type-Safe**: 100% Python type hints for IDE support and safety
-- **Flexible Data Sources**: yfinance integration with robust error handling
+- **Data sources**: yfinance or your own CSV files, with clear errors when a download fails
 - **Research Tools**: Walk-forward validation, parameter sweeps, ML feature engineering
 - **CLI & YAML Config**: Reproducible backtests via configuration files
 
@@ -84,7 +83,7 @@ qb report --run-id my_backtest
 - **Portfolio Layer** (`qb/core/portfolio.py`): State machine (cash, positions, PnL)
 - **Execution Layer** (`qb/core/execution.py`): Order fills, realistic slippage
 - **Strategy Layer** (`qb/strategies/`): Pure signal generation (no portfolio state)
-- **Engine** (`qb/core/engine_vectorized.py`): Vectorized simulation (1M+ bars/sec)
+- **Engine** (`qb/core/engine_vectorized.py`): the day-by-day simulation loop
 - **Metrics** (`qb/metrics/performance.py`): Post-simulation analytics
 - **Research** (`qb/research/`): Walk-forward, sweeps, ML module
 
@@ -131,21 +130,8 @@ All metrics are calculated post-backtest and displayed in the GUI:
 | **Win Rate** | Winning Trades / Total Trades | Percentage of profitable trades |
 | **Profit Factor** | Gross Profit / Gross Loss | Total gains vs total losses |
 
-### Real-World Example (3-Year Backtest)
-```
-Strategy: Mean Reversion | Tickers: SPY, QQQ, IWM | Period: 1,259 days
-Initial Capital: $100,000 | Final NAV: $111,747.54
-
-✅ Total Return:      11.75%
-✅ CAGR:              3.79%
-✅ Annual Volatility: 6.40%
-✅ Sharpe Ratio:      -0.03 (below risk-free rate by design)
-✅ Max Drawdown:      -2.10% (excellent risk control)
-✅ Calmar Ratio:      1.80 (strong recovery)
-✅ Win Rate:          53.85% (7 of 13 trades)
-✅ Profit Factor:     3.72 (gains 3.72x losses)
-✅ Total Trades:      13
-```
+### What a run reports
+Every run prints and saves total return, CAGR, annual volatility, Sharpe, Sortino, max drawdown, Calmar, win rate, profit factor and the trade list, so two strategies can be compared on the same numbers. A negative Sharpe means the strategy earned less than cash for the risk it took.
 
 ---
 
@@ -212,7 +198,7 @@ quant-backtester/
 │   │   ├── models.py           # Data models (Order, Trade, Position)
 │   │   ├── portfolio.py        # Portfolio state machine
 │   │   ├── execution.py        # Order execution engine
-│   │   └── engine_vectorized.py # ⚡ Fast vectorized backtester (1M+ bars/sec)
+│   │   └── engine_vectorized.py # the day-by-day backtest loop
 │   ├── strategies/
 │   │   ├── base.py             # BaseStrategy abstract class
 │   │   ├── mean_reversion.py   # 🔄 Bollinger Bands mean reversion
@@ -245,10 +231,10 @@ quant-backtester/
 
 ## Testing & Performance
 
-### Performance Benchmarks (M1 MacBook Pro)
-- 5 tickers × 252 days → 0.002 sec (**630K bars/sec**)
-- 20 tickers × 1,260 days → 0.024 sec (**1.05M bars/sec**)
-- 50 tickers × 2,520 days → 0.115 sec (**1.1M bars/sec**)
+### Speed
+Measured in December 2026 on a Windows laptop with the synthetic prices from the test suite:
+- 1 ticker × 2,520 days → 1.1 sec (about 2,200 bars a second)
+- 3 tickers × 2,520 days → 3.2 sec (about 2,300 bars a second)
 
 ### Run Unit Tests
 ```bash
@@ -369,19 +355,17 @@ A: Yes, modify portfolio configuration (advanced). Default is 1.0x (no leverage)
 **Q: How accurate are the backtest results?**
 A: Very accurate. The vectorized engine matches real execution costs when parameterized correctly.
 - Daily bars from yfinance
-- Order fills at close price (configurable)
-- Slippage, commissions, and corporate actions supported
+- Orders placed on one bar fill at the next bar's close
+- Slippage and commissions on every fill
 
 ---
 
-## Performance Characteristics
+## Design Notes
 
-- **Fast**: 1M+ bars/sec on laptops (vectorized NumPy)
-- **Accurate**: Daily bars from yfinance, realistic order fills
-- **Reproducible**: Seed control, config-based, deterministic calculations
-- **Scalable**: Designed for research (1000+ symbol portfolios possible)
-- **Testable**: Comprehensive unit tests and integration tests
-- **User-Friendly**: Interactive GUI for quick strategybuilding & backtesting
+- **No look-ahead**: signals use data up to the current close; orders fill a bar later
+- **Reproducible**: config files and fixed seeds give the same result every run
+- **Tested**: 16 unit and end-to-end tests run in CI with an 80% coverage floor
+- **Desktop app**: pick a strategy, tickers and dates, and see the equity curve and trades in one window
 
 ---
 

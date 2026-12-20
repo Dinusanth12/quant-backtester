@@ -178,53 +178,53 @@ ml_gen.train(features, prices['close'].pct_change())
 
 ```
 quant-backtester/
-├── run_gui.py                  # 🎯 GUI launcher (START HERE!)
-├── qb/
-│   ├── cli.py                  # CLI entry point
-│   ├── config.py               # YAML config management
-│   ├── gui/
-│   │   ├── __init__.py
-│   │   └── app.py              # 🎨 Interactive tkinter GUI (520 lines)
-│   ├── utils/
-│   │   ├── logging.py          # Structured logging
-│   │   ├── validation.py       # Input validation
-│   │   └── time.py             # Trading calendar
-│   ├── data/
-│   │   ├── loader.py           # Main data loader (yfinance)
-│   │   ├── providers.py        # yfinance integration with error handling
-│   │   ├── corporate_actions.py # Splits/dividends
-│   │   └── preprocessing.py    # Validation, gap filling
-│   ├── core/
-│   │   ├── models.py           # Data models (Order, Trade, Position)
-│   │   ├── portfolio.py        # Portfolio state machine
-│   │   ├── execution.py        # Order execution engine
-│   │   └── engine_vectorized.py # the day-by-day backtest loop
-│   ├── strategies/
-│   │   ├── base.py             # BaseStrategy abstract class
-│   │   ├── mean_reversion.py   # 🔄 Bollinger Bands mean reversion
-│   │   ├── momentum_volatility.py # 📈 Risk-filtered momentum
-│   │   └── multi_factor.py     # 🎯 Momentum + RSI + Trend
-│   ├── metrics/
-│   │   └── performance.py      # 📊 CAGR, Sharpe, Sortino, Drawdown, etc.
-│   ├── research/
-│   │   ├── walkforward.py      # Walk-forward validation
-│   │   ├── sweeps.py           # Parameter grid search
-│   │   └── ml.py               # ML features & models
-│   ├── reporting/
-│   │   └── report.py           # Report generation
-│   └── optimization/
-│       └── mean_variance.py    # Mean-variance optimization (coming)
-├── tests/
-│   ├── test_models.py
-│   ├── test_config.py
-│   ├── test_portfolio.py
-│   ├── test_metrics.py
-│   └── test_integration.py
-├── config/
-│   ├── example_sma_crossover.yaml
-│   └── example_momentum.yaml
-├── pyproject.toml
-└── README.md
+  run_gui.py                  # 🎯 GUI launcher (START HERE!)
+  qb/
+    cli.py                  # CLI entry point
+    config.py               # YAML config management
+    gui/
+      __init__.py
+      app.py              # 🎨 Interactive tkinter GUI (520 lines)
+    utils/
+      logging.py          # Structured logging
+      validation.py       # Input validation
+      time.py             # Trading calendar
+    data/
+      loader.py           # Main data loader (yfinance)
+      providers.py        # yfinance integration with error handling
+      corporate_actions.py # Splits/dividends
+      preprocessing.py    # Validation, gap filling
+    core/
+      models.py           # Data models (Order, Trade, Position)
+      portfolio.py        # Portfolio state machine
+      execution.py        # Order execution engine
+      engine_vectorized.py # the day-by-day backtest loop
+    strategies/
+      base.py             # BaseStrategy abstract class
+      mean_reversion.py   # 🔄 Bollinger Bands mean reversion
+      momentum_volatility.py # 📈 Risk-filtered momentum
+      multi_factor.py     # 🎯 Momentum + RSI + Trend
+    metrics/
+      performance.py      # 📊 CAGR, Sharpe, Sortino, Drawdown, etc.
+    research/
+      walkforward.py      # Walk-forward validation
+      sweeps.py           # Parameter grid search
+      ml.py               # ML features & models
+    reporting/
+      report.py           # Report generation
+    optimization/
+      mean_variance.py    # Mean-variance optimization (coming)
+  tests/
+    test_models.py
+    test_config.py
+    test_portfolio.py
+    test_metrics.py
+    test_integration.py
+  config/
+    example_sma_crossover.yaml
+    example_momentum.yaml
+  pyproject.toml
+  README.md
 ```
 
 ---
